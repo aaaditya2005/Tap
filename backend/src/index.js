@@ -5,6 +5,8 @@ import cors from "cors";
 
 import path from "path";
 
+import fs from "fs";
+
 import { connectDB } from "./lib/db.js";
 
 import authRoutes from "./routes/auth.route.js";
@@ -29,11 +31,17 @@ app.use("/api/auth", authRoutes);
 app.use("/api/messages", messageRoutes);
 
 if (process.env.NODE_ENV === "production") {
-  app.use(express.static(path.join(__dirname, "../frontend/dist")));
-
-  app.get("*", (req, res) => {
-    res.sendFile(path.join(__dirname, "../frontend", "dist", "index.html"));
-  });
+  const frontendDistPath = path.join(__dirname, "../frontend/dist");
+  if (fs.existsSync(path.join(frontendDistPath, "index.html"))) {
+    app.use(express.static(frontendDistPath));
+    app.get("*", (req, res) => {
+      res.sendFile(path.join(frontendDistPath, "index.html"));
+    });
+  } else {
+    app.get("/", (req, res) => {
+      res.send("Tap Backend Server is running successfully 🚀");
+    });
+  }
 }
 
 server.listen(PORT, () => {
