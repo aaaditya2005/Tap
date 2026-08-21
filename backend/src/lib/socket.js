@@ -2,14 +2,13 @@ import { Server } from "socket.io";
 import http from "http";
 import express from "express";
 
+import { corsOptions } from "./cors.js";
+
 const app = express();
 const server = http.createServer(app);
 
 const io = new Server(server, {
-  cors: {
-    origin: [process.env.CLIENT_URL || "http://localhost:5173"],
-    credentials: true,
-  },
+  cors: corsOptions,
 });
 
 export function getReceiverSocketId(userId) {

@@ -5,11 +5,13 @@ export const generateToken = (userId, res) => {
     expiresIn: "7d",
   });
 
+  const isProduction = process.env.NODE_ENV === "production" || !!process.env.CLIENT_URL;
+
   res.cookie("jwt", token, {
     maxAge: 7 * 24 * 60 * 60 * 1000, // MS
     httpOnly: true, // prevent XSS attacks cross-site scripting attacks
-    sameSite: process.env.NODE_ENV !== "development" ? "none" : "lax", // CSRF cross-origin support
-    secure: process.env.NODE_ENV !== "development",
+    sameSite: isProduction ? "none" : "lax", // CSRF cross-origin support
+    secure: isProduction,
   });
 
   return token;
