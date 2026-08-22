@@ -43,6 +43,21 @@ export const useChatStore = create((set, get) => ({
     }
   },
 
+  addNewUser: (newUser) => {
+    const { users } = get();
+    if (newUser && !users.some((u) => u._id === newUser._id)) {
+      set({ users: [...users, newUser] });
+    }
+  },
+
+  updateUserData: (updatedUser) => {
+    const { users, selectedUser } = get();
+    set({
+      users: users.map((u) => (u._id === updatedUser._id ? updatedUser : u)),
+      selectedUser: selectedUser?._id === updatedUser._id ? { ...selectedUser, ...updatedUser } : selectedUser,
+    });
+  },
+
   subscribeToMessages: () => {
     const { selectedUser } = get();
     if (!selectedUser) return;
@@ -50,13 +65,15 @@ export const useChatStore = create((set, get) => ({
     const socket = useAuthStore.getState().socket;
     if (!socket) return;
 
+    socket.off("newMessage");
+
     socket.on("newMessage", (newMessage) => {
       const isMessageSentFromSelectedUser = newMessage.senderId === selectedUser._id;
       if (!isMessageSentFromSelectedUser) return;
 
-      set({
-        messages: [...get().messages, newMessage],
-      });
+      set((state) => ({
+        messages: [...state.messages, newMessage],
+      }));
     });
   },
 

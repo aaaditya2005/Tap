@@ -2,6 +2,7 @@ import { generateToken } from "../lib/utils.js";
 import User from "../models/user.model.js";
 import bcrypt from "bcryptjs";
 import cloudinary from "../lib/cloudinary.js";
+import { io } from "../lib/socket.js";
 
 export const signup = async (req, res) => {
   const { fullName, email, password } = req.body;
@@ -32,12 +33,17 @@ export const signup = async (req, res) => {
       generateToken(newUser._id, res);
       await newUser.save();
 
-      res.status(201).json({
+      const userResponse = {
         _id: newUser._id,
         fullName: newUser.fullName,
         email: newUser.email,
         profilePic: newUser.profilePic,
-      });
+        createdAt: newUser.createdAt,
+      };
+
+      io.emit("newUser", userResponse);
+
+      res.status(201).json(userResponse);
     } else {
       res.status(400).json({ message: "Invalid user data" });
     }
@@ -104,7 +110,9 @@ export const updateProfile = async (req, res) => {
       userId,
       { profilePic: uploadResponse.secure_url },
       { new: true }
-    );
+    ).select("-password");
+
+    io.emit("updateUser", updatedUser);
 
     res.status(200).json(updatedUser);
   } catch (error) {

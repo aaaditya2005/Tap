@@ -38,6 +38,8 @@ const ProfilePage = () => {
                 src={selectedImg || authUser.profilePic || "/avatar.png"}
                 alt="Profile"
                 className="size-32 rounded-full object-cover border-4 "
+                crossOrigin="anonymous"
+                referrerPolicy="no-referrer"
               />
               <label
                 htmlFor="avatar-upload"

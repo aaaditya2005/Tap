@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { axiosInstance } from "../lib/axios.js";
 import toast from "react-hot-toast";
 import { io } from "socket.io-client";
+import { useChatStore } from "./useChatStore.js";
 
 const rawBackendUrl = import.meta.env.VITE_BACKEND_URL;
 const BASE_URL = rawBackendUrl
@@ -24,7 +25,6 @@ export const useAuthStore = create((set, get) => ({
       set({ authUser: res.data });
       get().connectSocket();
     } catch (error) {
-      console.log("Error in checkAuth:", error);
       set({ authUser: null });
     } finally {
       set({ isCheckingAuth: false });
@@ -78,7 +78,6 @@ export const useAuthStore = create((set, get) => ({
       set({ authUser: res.data });
       toast.success("Profile updated successfully");
     } catch (error) {
-      console.log("error in update profile:", error);
       toast.error(error.response?.data?.message || error.message || "Failed to update profile");
     } finally {
       set({ isUpdatingProfile: false });
@@ -87,7 +86,7 @@ export const useAuthStore = create((set, get) => ({
 
   connectSocket: () => {
     const { authUser } = get();
-    if (!authUser || get().socket?.connected) return;
+    if (!authUser || !authUser._id || get().socket?.connected) return;
 
     const socket = io(BASE_URL, {
       query: {
@@ -101,8 +100,24 @@ export const useAuthStore = create((set, get) => ({
     socket.on("getOnlineUsers", (userIds) => {
       set({ onlineUsers: userIds });
     });
+
+    socket.on("newUser", (newUser) => {
+      const currentAuthUser = get().authUser;
+      if (currentAuthUser && newUser._id !== currentAuthUser._id) {
+        useChatStore.getState().addNewUser(newUser);
+      }
+    });
+
+    socket.on("updateUser", (updatedUser) => {
+      const currentAuthUser = get().authUser;
+      if (currentAuthUser && updatedUser._id === currentAuthUser._id) {
+        set({ authUser: updatedUser });
+      }
+      useChatStore.getState().updateUserData(updatedUser);
+    });
   },
   disconnectSocket: () => {
     if (get().socket?.connected) get().socket.disconnect();
+    set({ socket: null, onlineUsers: [] });
   },
 }));
