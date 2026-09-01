@@ -1,0 +1,104 @@
+.join-room-page {
+  width: 100%;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #0f1723;
+  padding: 20px;
+  position: relative;
+}
+
+.join-room-back-button {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  background: transparent;
+  border: none;
+  color: #ff8c00;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 14px;
+}
+
+.join-room-panel {
+  width: min(400px, 100%);
+}
+
+.join-room-title {
+  margin: 0 0 10px;
+  font-size: 24px;
+  color: #e0e0e0;
+  text-align: center;
+}
+
+.join-room-subtitle {
+  margin: 0 0 25px;
+  font-size: 13px;
+  color: #a0a0a0;
+  text-align: center;
+}
+
+.join-room-form-field {
+  margin-bottom: 16px;
+}
+
+.join-room-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: #a0a0a0;
+}
+
+.join-room-input {
+  width: 100%;
+  padding: 10px;
+  background: #1a2332;
+  border: 1px solid #2a3f5f;
+  border-radius: 4px;
+  color: #e0e0e0;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.join-room-input:focus {
+  outline: none;
+  border-color: #ff8c00;
+}
+
+.join-room-input::placeholder {
+  color: #7a8a9a;
+}
+
+.join-room-help {
+  display: block;
+  font-size: 11px;
+  color: #7a8a9a;
+  margin-top: 4px;
+}
+
+.join-room-note {
+  background: #1a2332;
+  border: 1px solid #2a3f5f;
+  padding: 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #c0c0c0;
+  margin-top: 20px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .join-room-back-button {
+    position: static;
+    margin-bottom: 18px;
+    align-self: flex-start;
+  }
+
+  .join-room-page {
+    padding: 16px;
+  }
+}

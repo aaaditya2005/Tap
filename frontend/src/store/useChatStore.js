@@ -1,7 +1,7 @@
 import { create } from "zustand";
+import { axiosInstance } from "../lib/axios.js";
 import toast from "react-hot-toast";
-import { axiosInstance } from "../lib/axios";
-import { useAuthStore } from "./useAuthStore";
+import { useAuthStore } from "./useAuthStore.js";
 
 export const useChatStore = create((set, get) => ({
   messages: [],
@@ -33,29 +33,17 @@ export const useChatStore = create((set, get) => ({
       set({ isMessagesLoading: false });
     }
   },
+
   sendMessage: async (messageData) => {
-    const { selectedUser, messages } = get();
+    const { selectedUser } = get();
+    if (!selectedUser) return;
+
     try {
       const res = await axiosInstance.post(`/messages/send/${selectedUser._id}`, messageData);
-      set({ messages: [...messages, res.data] });
+      set({ messages: [...get().messages, res.data] });
     } catch (error) {
       toast.error(error.response?.data?.message || error.message || "Failed to send message");
     }
-  },
-
-  addNewUser: (newUser) => {
-    const { users } = get();
-    if (newUser && !users.some((u) => u._id === newUser._id)) {
-      set({ users: [...users, newUser] });
-    }
-  },
-
-  updateUserData: (updatedUser) => {
-    const { users, selectedUser } = get();
-    set({
-      users: users.map((u) => (u._id === updatedUser._id ? updatedUser : u)),
-      selectedUser: selectedUser?._id === updatedUser._id ? { ...selectedUser, ...updatedUser } : selectedUser,
-    });
   },
 
   subscribeToMessages: () => {
@@ -65,24 +53,36 @@ export const useChatStore = create((set, get) => ({
     const socket = useAuthStore.getState().socket;
     if (!socket) return;
 
-    socket.off("newMessage");
+    const handleNewMessage = (newMessage) => {
+      const isSenderSelected = newMessage.senderId === selectedUser._id;
+      if (!isSenderSelected) return;
 
-    socket.on("newMessage", (newMessage) => {
-      const isMessageSentFromSelectedUser = newMessage.senderId === selectedUser._id;
-      if (!isMessageSentFromSelectedUser) return;
+      set({ messages: [...get().messages, newMessage] });
+    };
 
-      set((state) => ({
-        messages: [...state.messages, newMessage],
-      }));
-    });
+    socket.on("newMessage", handleNewMessage);
   },
 
   unsubscribeFromMessages: () => {
     const socket = useAuthStore.getState().socket;
-    if (socket) {
-      socket.off("newMessage");
-    }
+    if (!socket) return;
+    socket.off("newMessage");
   },
 
-  setSelectedUser: (selectedUser) => set({ selectedUser }),
+  setSelectedUser: (user) => set({ selectedUser: user }),
+
+  addNewUser: (newUser) => {
+    set({ users: [...get().users, newUser] });
+  },
+
+  updateUserData: (updatedUser) => {
+    const { users } = get();
+    set({
+      users: users.map((user) => (user._id === updatedUser._id ? { ...user, ...updatedUser } : user)),
+    });
+    const selectedUser = get().selectedUser;
+    if (selectedUser?._id === updatedUser._id) {
+      set({ selectedUser: { ...selectedUser, ...updatedUser } });
+    }
+  },
 }));

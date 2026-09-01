@@ -38,7 +38,6 @@ const MessageInput = () => {
         image: imagePreview,
       });
 
-      // Clear form
       setText("");
       setImagePreview(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -48,59 +47,50 @@ const MessageInput = () => {
   };
 
   return (
-    <div className="p-4 w-full">
+    <div className="message-input-wrap">
       {imagePreview && (
         <div className="mb-3 flex items-center gap-2">
           <div className="relative">
-            <img
-              src={imagePreview}
-              alt="Preview"
-              className="w-20 h-20 object-cover rounded-lg border border-zinc-700"
-            />
+            <img src={imagePreview} alt="Preview" className="message-image" />
             <button
               onClick={removeImage}
-              className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-base-300
-              flex items-center justify-center"
+              className="chat-close-button"
               type="button"
+              style={{ position: "absolute", top: "-8px", right: "-8px", background: "#0f1723" }}
             >
-              <X className="size-3" />
+              <X size={12} />
             </button>
           </div>
         </div>
       )}
 
-      <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-        <div className="flex-1 flex gap-2">
-          <input
-            type="text"
-            className="w-full input input-bordered rounded-lg input-sm sm:input-md"
-            placeholder="Type a message..."
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <input
-            type="file"
-            accept="image/*"
-            className="hidden"
-            ref={fileInputRef}
-            onChange={handleImageChange}
-          />
+      <form onSubmit={handleSendMessage} className="message-form">
+        <input
+          type="text"
+          className="message-input"
+          placeholder="Type a message..."
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <input
+          type="file"
+          accept="image/*"
+          className="file-input-hidden"
+          ref={fileInputRef}
+          onChange={handleImageChange}
+        />
 
-          <button
-            type="button"
-            className={`hidden sm:flex btn btn-circle
-                     ${imagePreview ? "text-emerald-500" : "text-zinc-400"}`}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <Image size={20} />
-          </button>
-        </div>
         <button
-          type="submit"
-          className="btn btn-sm btn-circle"
-          disabled={!text.trim() && !imagePreview}
+          type="button"
+          className="icon-button"
+          onClick={() => fileInputRef.current?.click()}
+          aria-label="Add image"
         >
-          <Send size={22} />
+          <Image size={18} />
+        </button>
+
+        <button type="submit" className="send-button" disabled={!text.trim() && !imagePreview}>
+          <Send size={18} />
         </button>
       </form>
     </div>

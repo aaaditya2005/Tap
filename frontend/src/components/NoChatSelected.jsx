@@ -1,27 +1,33 @@
-const NoChatSelected = () => {
-  return (
-    <div className="w-full flex flex-1 flex-col items-center justify-center p-16 bg-base-100/50">
-      <div className="max-w-md text-center space-y-6">
-        {/* Icon Display */}
-        <div className="flex justify-center gap-4 mb-4">
-          <div className="relative">
-            <div
-              className="w-16 h-16 rounded-2xl bg-primary/10 flex items-center
-             justify-center animate-bounce p-3"
-            >
-              <img src="/tap-logo.svg" alt="Tap Logo" className="w-10 h-10" />
-            </div>
-          </div>
-        </div>
+import { useNavigate } from "react-router-dom";
+import { MessageCircle } from "lucide-react";
 
-        {/* Welcome Text */}
-        <h2 className="text-2xl font-bold">Welcome to Tap!</h2>
-        <p className="text-base-content/60">
-          Select a conversation from the sidebar to start chatting
-        </p>
+const NoChatSelected = () => {
+  const navigate = useNavigate();
+
+  return (
+    <div className="no-chat">
+      <div className="no-chat-inner">
+        <div className="no-chat-icon">
+          <img src="/tap-logo.svg" alt="Tap Logo" style={{ width: 28, height: 28 }} />
+        </div>
+        <h2>Welcome to Tap!</h2>
+        <p>Select a conversation from the sidebar to start chatting.</p>
+
+        <div className="quick-chat-section">
+          <div className="divider">or</div>
+          <button
+            onClick={() => navigate("/room")}
+            className="quick-chat-button"
+            title="Create or join temporary chat rooms"
+          >
+            <MessageCircle size={20} />
+            <span>Create Chatroom</span>
+          </button>
+        </div>
       </div>
     </div>
   );
 };
 
 export default NoChatSelected;
+

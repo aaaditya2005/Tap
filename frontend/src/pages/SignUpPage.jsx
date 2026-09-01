@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useAuthStore } from "../store/useAuthStore";
-import { Eye, EyeOff, Loader2, Lock, Mail, MessageSquare, User } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Eye, EyeOff, Loader2, Lock, Mail, User, MessageCircle } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 
-import AuthImagePattern from "../components/AuthImagePattern";
 import toast from "react-hot-toast";
 
 const SignUpPage = () => {
+  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     fullName: "",
@@ -35,36 +35,27 @@ const SignUpPage = () => {
   };
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2">
-      {/* left side */}
-      <div className="flex flex-col justify-center items-center p-6 sm:p-12">
-        <div className="w-full max-w-md space-y-8">
-          {/* LOGO */}
-          <div className="text-center mb-8">
-            <div className="flex flex-col items-center gap-2 group">
-              <div
-                className="size-12 rounded-xl bg-primary/10 flex items-center justify-center p-2 
-              group-hover:bg-primary/20 transition-colors"
-              >
-                <img src="/tap-logo.svg" alt="Tap Logo" className="size-8" />
+    <div className="auth-page">
+      <div className="auth-panel">
+        <div className="auth-card">
+          <div className="form-header">
+            <div className="logo-wrap">
+              <div className="logo-box">
+                <img src="/tap-logo.svg" alt="Tap Logo" />
               </div>
-              <h1 className="text-2xl font-bold mt-2">Create Account</h1>
-              <p className="text-base-content/60">Get started with your free Tap account</p>
             </div>
+            <h1>Create account</h1>
+            <p>Get started with your free Tap account</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-medium">Full Name</span>
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <User className="size-5 text-base-content/40" />
-                </div>
+          <form onSubmit={handleSubmit} className="auth-form">
+            <div className="form-field">
+              <label className="field-label">Full Name</label>
+              <div className="input-wrap">
+                <User className="input-icon" size={16} />
                 <input
                   type="text"
-                  className={`input input-bordered w-full pl-10`}
+                  className="text-input"
                   placeholder="John Doe"
                   value={formData.fullName}
                   onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
@@ -72,17 +63,13 @@ const SignUpPage = () => {
               </div>
             </div>
 
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-medium">Email</span>
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Mail className="size-5 text-base-content/40" />
-                </div>
+            <div className="form-field">
+              <label className="field-label">Email</label>
+              <div className="input-wrap">
+                <Mail className="input-icon" size={16} />
                 <input
                   type="email"
-                  className={`input input-bordered w-full pl-10`}
+                  className="text-input"
                   placeholder="you@example.com"
                   value={formData.email}
                   onChange={(e) => setFormData({ ...formData, email: e.target.value })}
@@ -90,64 +77,57 @@ const SignUpPage = () => {
               </div>
             </div>
 
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text font-medium">Password</span>
-              </label>
-              <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                  <Lock className="size-5 text-base-content/40" />
-                </div>
+            <div className="form-field">
+              <label className="field-label">Password</label>
+              <div className="input-wrap">
+                <Lock className="input-icon" size={16} />
                 <input
                   type={showPassword ? "text" : "password"}
-                  className={`input input-bordered w-full pl-10`}
+                  className="text-input"
                   placeholder="••••••••"
                   value={formData.password}
                   onChange={(e) => setFormData({ ...formData, password: e.target.value })}
                 />
                 <button
                   type="button"
-                  className="absolute inset-y-0 right-0 pr-3 flex items-center"
+                  className="password-toggle"
                   onClick={() => setShowPassword(!showPassword)}
                 >
-                  {showPassword ? (
-                    <EyeOff className="size-5 text-base-content/40" />
-                  ) : (
-                    <Eye className="size-5 text-base-content/40" />
-                  )}
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
-            <button type="submit" className="btn btn-primary w-full" disabled={isSigningUp}>
+            <button type="submit" className="primary-button" disabled={isSigningUp}>
               {isSigningUp ? (
                 <>
-                  <Loader2 className="size-5 animate-spin" />
+                  <Loader2 className="loading-spinner" style={{ width: 18, height: 18 }} />
                   Loading...
                 </>
               ) : (
-                "Create Account"
+                "Create account"
               )}
             </button>
           </form>
 
-          <div className="text-center">
-            <p className="text-base-content/60">
-              Already have an account?{" "}
-              <Link to="/login" className="link link-primary">
-                Sign in
-              </Link>
-            </p>
+          <div className="auth-helper">
+            Already have an account? <Link to="/login" className="auth-link">Sign in</Link>
           </div>
         </div>
       </div>
 
-      {/* right side */}
-
-      <AuthImagePattern
-        title="Join our community"
-        subtitle="Connect with friends, share moments, and stay in touch with your loved ones."
-      />
+      <div className="auth-image-side">
+        <div className="quick-chat-container">
+          <button
+            onClick={() => navigate("/room")}
+            className="quick-chat-auth-button-large"
+            type="button"
+          >
+            <MessageCircle size={32} />
+            <span>Create Chatroom</span>
+          </button>
+        </div>
+      </div>
     </div>
   );
 };

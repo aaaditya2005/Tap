@@ -8,18 +8,7 @@
 
 This is a **student project** created to learn and master **Socket.io** and real-time WebSockets communication. The main objective was to understand full-duplex socket events and state synchronization so that real-time features can be built in future projects.
 
-> 📚 **Tutorial Credit**: This project was primarily built following the tutorial by **[codewithconsistency](https://www.youtube.com/@codewithconsistency)** on YouTube. 
-
----
-
-## 🎨 Custom Changes & Enhancements
-
-Several customizations were made to enhance the original tutorial project:
-
-- **Brand Identity**: Rebranded the app to **Tap** with custom branding, page title, and a modern SVG logo (`tap-logo.svg`).
-- **Dark Orange Color Scheme**: Designed a custom DaisyUI theme with deep blacks (`#0A0A0C`), sleek dark greys (`#141418`), and vibrant orange (`#FF5500`) highlights.
-- **Soft Orange Chat Bubbles**: Updated sent message styling to feature a faint orange tint (`bg-primary/20`) with subtle borders, while keeping incoming messages in dark grey.
-- **Streamlined UI**: Removed the multi-theme switcher and settings page to deliver a unified, clean, and distraction-free user interface.
+> 📚 **Special Thanks & Shoutout**: Huge thanks to **[Piyush Garg](https://youtu.be/UUddpbgPEJM?si=rq0KoGk0eMY0VZsl)** on YouTube, who taught how to use Socket.io from scratch. Based on that learning and concepts, this entire web application was built from scratch!
 
 ---
 
@@ -52,37 +41,6 @@ CLOUDINARY_API_KEY=your_cloudinary_api_key
 CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 ```
 
-### 3. Installation & Running
-
-```bash
-# Install root, backend, and frontend dependencies
-npm run build
-
-# Start the backend server
-npm start
-```
-
-For development:
-```bash
-# Terminal 1: Backend
-npm run dev --prefix backend
-
-# Terminal 2: Frontend
-npm run dev --prefix frontend
-```
-
----
-
-## 🔮 Upcoming Features (Roadmap)
-
-The following features will be added in future updates:
-
-- [ ] 👥 Group Chat & Channels
-- [ ] ✍️ Real-time Typing Indicators
-- [ ] ✔️ Read Receipts & Message Status
-- [ ] 🔍 Message Search & Filtering
-- [ ] 🎙️ Voice Messages & Media Sharing
-
----
+## 🔮 In future continously more features will be added 
 
 *Built with ❤️ for learning Socket.io and full-stack development.*

@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { useParams } from "react-router-dom";
 import { useChatStore } from "../store/useChatStore";
 
 import Sidebar from "../components/Sidebar";
@@ -5,17 +7,25 @@ import NoChatSelected from "../components/NoChatSelected";
 import ChatContainer from "../components/ChatContainer";
 
 const HomePage = () => {
-  const { selectedUser } = useChatStore();
+  const { userId } = useParams();
+  const { users, selectedUser, setSelectedUser } = useChatStore();
+
+  useEffect(() => {
+    if (!userId) {
+      setSelectedUser(null);
+      return;
+    }
+
+    const matchedUser = users.find((user) => user._id === userId);
+    setSelectedUser(matchedUser || null);
+  }, [userId, users, setSelectedUser]);
 
   return (
-    <div className="h-screen bg-base-200">
-      <div className="flex items-center justify-center pt-20 px-4">
-        <div className="bg-base-100 rounded-lg shadow-cl w-full max-w-6xl h-[calc(100vh-8rem)]">
-          <div className="flex h-full rounded-lg overflow-hidden">
-            <Sidebar />
-
-            {!selectedUser ? <NoChatSelected /> : <ChatContainer />}
-          </div>
+    <div className="home-page">
+      <div className="chat-window">
+        <div className="chat-layout">
+          <Sidebar />
+          {!selectedUser ? <NoChatSelected /> : <ChatContainer />}
         </div>
       </div>
     </div>

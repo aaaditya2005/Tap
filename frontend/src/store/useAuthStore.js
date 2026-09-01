@@ -21,7 +21,6 @@ export const useAuthStore = create((set, get) => ({
   checkAuth: async () => {
     try {
       const res = await axiosInstance.get("/auth/check");
-
       set({ authUser: res.data });
       get().connectSocket();
     } catch (error) {
@@ -51,7 +50,6 @@ export const useAuthStore = create((set, get) => ({
       const res = await axiosInstance.post("/auth/login", data);
       set({ authUser: res.data });
       toast.success("Logged in successfully");
-
       get().connectSocket();
     } catch (error) {
       toast.error(error.response?.data?.message || error.message || "Login failed");
@@ -94,7 +92,6 @@ export const useAuthStore = create((set, get) => ({
       },
     });
     socket.connect();
-
     set({ socket: socket });
 
     socket.on("getOnlineUsers", (userIds) => {
@@ -116,6 +113,7 @@ export const useAuthStore = create((set, get) => ({
       useChatStore.getState().updateUserData(updatedUser);
     });
   },
+
   disconnectSocket: () => {
     if (get().socket?.connected) get().socket.disconnect();
     set({ socket: null, onlineUsers: [] });
