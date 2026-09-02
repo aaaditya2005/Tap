@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { X, Send, Image as ImageIcon, LogOut } from "lucide-react";
+import { X, Send, Image as ImageIcon, LogOut, Users } from "lucide-react";
 import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import { formatMessageTime } from "../lib/utils";
@@ -10,7 +10,9 @@ const RoomChatPage = () => {
   const { roomId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const nickname = location.state?.nickname || "";
+  const savedRoomSession = JSON.parse(localStorage.getItem("tap-room-session") || "null");
+  const nickname = location.state?.nickname
+    || (savedRoomSession?.roomId === roomId ? savedRoomSession.nickname : "");
 
   const [messages, setMessages] = useState([]);
   const [members, setMembers] = useState([]);
@@ -19,9 +21,22 @@ const RoomChatPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [timeRemaining, setTimeRemaining] = useState(null);
   const [expiresAt, setExpiresAt] = useState(null);
+  const [ownerPassword, setOwnerPassword] = useState("");
+  const [showOwnerPassword, setShowOwnerPassword] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+  const [ownerName, setOwnerName] = useState("");
+  const [showMembers, setShowMembers] = useState(false);
   const fileInputRef = useRef(null);
   const messageEndRef = useRef(null);
   const socketRef = useRef(null);
+
+  useEffect(() => {
+    document.body.classList.add("room-page");
+
+    return () => {
+      document.body.classList.remove("room-page");
+    };
+  }, []);
 
   useEffect(() => {
     if (!nickname) {
@@ -34,10 +49,19 @@ const RoomChatPage = () => {
         const res = await axiosInstance.get(`/rooms/${roomId}`);
         setMembers(res.data.members);
         setExpiresAt(new Date(res.data.expiresAt));
+        setOwnerPassword(res.data.ownerPassword || "");
+        setIsOwner(Boolean(res.data.isOwner));
+        setOwnerName(res.data.creatorName || "");
+        localStorage.setItem("tap-room-session", JSON.stringify({
+          roomId,
+          nickname,
+          isOwner: Boolean(res.data.isOwner),
+        }));
+        window.dispatchEvent(new Event("room-session-updated"));
 
         const messagesRes = await axiosInstance.get(`/rooms/${roomId}/messages`);
         setMessages(messagesRes.data);
-      } catch (error) {
+      } catch {
         toast.error("Failed to load room");
         navigate("/room");
       } finally {
@@ -92,12 +116,14 @@ const RoomChatPage = () => {
   };
 
   useEffect(() => {
-    const socket = io(import.meta.env.VITE_BACKEND_URL ? import.meta.env.VITE_BACKEND_URL.replace(/\/$/, "") : "http://localhost:5001", {
-      transports: ["websocket"],
-    });
+    const socket = io(
+      import.meta.env.VITE_BACKEND_URL
+        ? import.meta.env.VITE_BACKEND_URL.replace(/\/$/, "")
+        : "http://localhost:5001"
+    );
 
     socketRef.current = socket;
-    socket.emit("join-room", roomId);
+    socket.emit("join-room", roomId, nickname);
 
     socket.on("room-message", (newMessage) => {
       setMessages((prev) => {
@@ -116,7 +142,7 @@ const RoomChatPage = () => {
       socket.emit("leave-room", roomId);
       socket.disconnect();
     };
-  }, [roomId]);
+  }, [roomId, nickname]);
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
@@ -141,7 +167,7 @@ const RoomChatPage = () => {
       setText("");
       setImagePreview(null);
       if (fileInputRef.current) fileInputRef.current.value = "";
-    } catch (error) {
+    } catch {
       toast.error("Failed to send message");
     }
   };
@@ -154,16 +180,24 @@ const RoomChatPage = () => {
   };
 
   const handleLeaveRoom = async () => {
+    if (isOwner) {
+      toast.error("Room owner cannot leave the room");
+      return;
+    }
+
     try {
       await axiosInstance.delete(`/rooms/${roomId}/leave`, {
         data: { nickname },
       });
     } catch (error) {
       console.error("Room leave failed:", error);
-    } finally {
-      navigate("/room");
-      toast.success("Left the room");
+      toast.error(error?.response?.data?.message || "Unable to leave room");
+      return;
     }
+
+    navigate("/room");
+    localStorage.removeItem("tap-room-session");
+    toast.success("Left the room");
   };
 
   if (isLoading) {
@@ -175,6 +209,12 @@ const RoomChatPage = () => {
       </div>
     );
   }
+
+  const orderedMembers = [...members].sort((firstMember, secondMember) => {
+    const firstIsOwner = firstMember.nickname === ownerName;
+    const secondIsOwner = secondMember.nickname === ownerName;
+    return Number(secondIsOwner) - Number(firstIsOwner);
+  });
 
   return (
     <div className="room-chat-container">
@@ -192,23 +232,75 @@ const RoomChatPage = () => {
           )}
         </div>
 
-        <button onClick={handleLeaveRoom} className="leave-button" title="Leave room">
+        {ownerPassword && (
+          <button
+            type="button"
+            className="owner-password-button"
+            onClick={() => setShowOwnerPassword((prev) => !prev)}
+            title="Show room password"
+          >
+            {showOwnerPassword ? "Hide Pass" : "Show Pass"}
+          </button>
+        )}
+
+        <button
+          type="button"
+          className="members-toggle-button"
+          onClick={() => setShowMembers(true)}
+          aria-label={`Show members (${members.length})`}
+          title="Show members"
+        >
+          <Users size={18} />
+          <span>{members.length}</span>
+        </button>
+
+        <button
+          onClick={handleLeaveRoom}
+          className="leave-button"
+          title={isOwner ? "Room owner cannot leave the room" : "Leave room"}
+          disabled={isOwner}
+        >
           <LogOut size={18} />
         </button>
       </div>
 
+      {ownerPassword && showOwnerPassword && (
+        <div className="owner-password-banner">
+          <span className="owner-password-label">Room password</span>
+          <strong>{ownerPassword}</strong>
+        </div>
+      )}
+
       <div className="room-content">
-        <aside className="members-panel">
+        {showMembers && <button
+          type="button"
+          className="members-backdrop"
+          onClick={() => setShowMembers(false)}
+          aria-label="Close members"
+        />}
+
+        <aside className={`members-panel ${showMembers ? "members-panel-open" : ""}`}>
+          <button
+            type="button"
+            className="members-close-button"
+            onClick={() => setShowMembers(false)}
+            aria-label="Close members"
+          >
+            <X size={18} />
+          </button>
           <h3>Members ({members.length})</h3>
           <div className="members-list">
             {members.length === 0 ? (
               <p className="empty-members">You are the only one here</p>
             ) : (
-              members.map((member, idx) => (
+              orderedMembers.map((member, idx) => (
                 <div key={idx} className="member-item">
                   <div className="member-avatar">{member.nickname.charAt(0).toUpperCase()}</div>
                   <div>
-                    <div className="member-name">{member.nickname}</div>
+                    <div className="member-name">
+                      {member.nickname}
+                      {member.nickname === ownerName && <span className="owner-tag">Owner</span>}
+                    </div>
                     <small className="member-joined">Joined recently</small>
                   </div>
                 </div>
@@ -314,8 +406,9 @@ const RoomChatPage = () => {
         .room-chat-container {
           display: flex;
           flex-direction: column;
-          height: 100vh;
+          height: calc(100vh - 72px);
           background: #0f1723;
+          overflow: hidden;
         }
 
         .room-header {
@@ -326,6 +419,7 @@ const RoomChatPage = () => {
           justify-content: space-between;
           align-items: center;
           gap: 15px;
+          flex-shrink: 0;
         }
 
         .room-info h2 {
@@ -365,6 +459,52 @@ const RoomChatPage = () => {
           50% { opacity: 0.7; }
         }
 
+        .owner-password-button {
+          background: #1a2332;
+          border: 1px solid #2a3f5f;
+          color: #ff8c00;
+          padding: 8px 12px;
+          border-radius: 4px;
+          cursor: pointer;
+          font-size: 12px;
+          font-weight: 700;
+        }
+
+        .owner-password-banner {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          background: rgba(255, 140, 0, 0.08);
+          border-bottom: 1px solid rgba(255, 140, 0, 0.25);
+          border-top: 1px solid rgba(255, 140, 0, 0.25);
+          color: #f4d8a0;
+          padding: 10px 16px;
+          font-size: 13px;
+        }
+
+        .owner-password-label {
+          color: #f7c56d;
+          font-weight: 700;
+        }
+
+        .members-toggle-button {
+          display: none;
+          align-items: center;
+          gap: 5px;
+          background: #1a2332;
+          border: 1px solid #2a3f5f;
+          color: #e0e0e0;
+          padding: 8px 10px;
+          border-radius: 4px;
+          cursor: pointer;
+        }
+
+        .members-close-button,
+        .members-backdrop {
+          display: none;
+        }
+
         .leave-button {
           background: #8b0000;
           border: none;
@@ -386,7 +526,9 @@ const RoomChatPage = () => {
           display: flex;
           flex: 1;
           gap: 0;
+          min-height: 0;
           overflow: hidden;
+          position: relative;
         }
 
         .members-panel {
@@ -441,6 +583,19 @@ const RoomChatPage = () => {
           font-weight: 500;
         }
 
+        .owner-tag {
+          display: inline-block;
+          margin-left: 6px;
+          padding: 2px 5px;
+          border: 1px solid rgba(255, 140, 0, 0.45);
+          border-radius: 3px;
+          color: #ffb14d;
+          font-size: 9px;
+          font-weight: 700;
+          text-transform: uppercase;
+          vertical-align: 1px;
+        }
+
         .member-joined {
           color: #7a8a9a;
         }
@@ -456,16 +611,19 @@ const RoomChatPage = () => {
           display: flex;
           flex-direction: column;
           flex: 1;
+          min-height: 0;
           overflow: hidden;
         }
 
         .messages-area {
           flex: 1;
           overflow-y: auto;
+          overflow-x: hidden;
           padding: 15px;
           display: flex;
           flex-direction: column;
           gap: 10px;
+          min-height: 0;
         }
 
         .empty-chat {
@@ -575,6 +733,10 @@ const RoomChatPage = () => {
           padding: 12px;
           background: #1a2332;
           border-top: 1px solid #2a3f5f;
+          flex-shrink: 0;
+          position: sticky;
+          bottom: 0;
+          z-index: 2;
         }
 
         .image-preview-container {
@@ -650,8 +812,71 @@ const RoomChatPage = () => {
         }
 
         @media (max-width: 768px) {
+          .room-content {
+            flex-direction: row;
+          }
+
           .members-panel {
-            display: none;
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 5;
+            width: min(82vw, 280px);
+            min-width: 0;
+            border-right: 1px solid #2a3f5f;
+            border-bottom: none;
+            padding: 15px;
+            overflow-y: auto;
+            transform: translateX(-105%);
+            transition: transform 0.2s ease;
+            box-shadow: 10px 0 24px rgba(0, 0, 0, 0.28);
+          }
+
+          .members-panel-open {
+            transform: translateX(0);
+          }
+
+          .members-toggle-button {
+            display: inline-flex;
+          }
+
+          .members-close-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 30px;
+            height: 30px;
+            background: #0f1723;
+            border: 1px solid #2a3f5f;
+            border-radius: 4px;
+            color: #e0e0e0;
+            cursor: pointer;
+          }
+
+          .members-backdrop {
+            display: block;
+            position: absolute;
+            inset: 0;
+            z-index: 4;
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            background: rgba(0, 0, 0, 0.42);
+            border: 0;
+            cursor: pointer;
+          }
+
+          .members-list {
+            flex-direction: column;
+          }
+
+          .member-item {
+            min-width: 0;
+            width: 100%;
           }
 
           .message-content {

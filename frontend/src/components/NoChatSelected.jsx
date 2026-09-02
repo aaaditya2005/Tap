@@ -11,17 +11,17 @@ const NoChatSelected = () => {
           <img src="/tap-logo.svg" alt="Tap Logo" style={{ width: 28, height: 28 }} />
         </div>
         <h2>Welcome to Tap!</h2>
-        <p>Select a conversation from the sidebar to start chatting.</p>
+        <p>Select a conversation from the sidebar or open a live room to start chatting.</p>
 
         <div className="quick-chat-section">
           <div className="divider">or</div>
           <button
             onClick={() => navigate("/room")}
             className="quick-chat-button"
-            title="Create or join temporary chat rooms"
+            title="Open chat rooms"
           >
             <MessageCircle size={20} />
-            <span>Create Chatroom</span>
+            <span>ChatRoom</span>
           </button>
         </div>
       </div>

@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   background: #0f1723;
-  padding: 20px;
+  padding: 24px 20px;
   position: relative;
 }
 
@@ -24,21 +24,24 @@
   font-size: 14px;
 }
 
-.create-room-panel {
-  width: min(500px, 100%);
-  text-align: center;
+.create-room-panel,
+.create-room-success {
+  width: min(620px, 100%);
 }
 
 .create-room-header {
   font-size: 24px;
   color: #e0e0e0;
   margin: 0 0 10px;
+  text-align: center;
 }
 
 .create-room-subtitle {
-  margin: 0 0 25px;
+  margin: 0 0 20px;
   font-size: 13px;
   color: #a0a0a0;
+  text-align: center;
+  line-height: 1.6;
 }
 
 .create-room-form {
@@ -46,7 +49,7 @@
 }
 
 .create-room-field {
-  margin-bottom: 20px;
+  margin-bottom: 16px;
 }
 
 .create-room-label {
@@ -55,6 +58,36 @@
   color: #a0a0a0;
   margin-bottom: 10px;
   text-transform: uppercase;
+}
+
+.create-room-textarea {
+  min-height: 90px;
+  resize: vertical;
+}
+
+.access-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.access-option {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 10px;
+  border-radius: 4px;
+  border: 1px solid #2a3f5f;
+  background: #1a2332;
+  color: #dfeaf7;
+  cursor: pointer;
+}
+
+.access-option.active {
+  background: rgba(255, 140, 0, 0.15);
+  border-color: rgba(255, 140, 0, 0.7);
+  color: #ffb14d;
 }
 
 .create-room-range {
@@ -96,10 +129,6 @@
   cursor: not-allowed;
 }
 
-.create-room-success {
-  width: min(500px, 100%);
-}
-
 .create-room-success-title {
   font-size: 22px;
   color: #e0e0e0;
@@ -109,7 +138,7 @@
 .credentials-box {
   background: #1a2332;
   border: 1px solid #2a3f5f;
-  border-radius: 6px;
+  border-radius: 4px;
   padding: 15px;
   margin-bottom: 20px;
   text-align: left;

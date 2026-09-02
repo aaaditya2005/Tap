@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Lock, Globe } from "lucide-react";
 import toast from "react-hot-toast";
 import { axiosInstance } from "../lib/axios";
 import "./JoinRoomPage.css";
@@ -13,14 +13,60 @@ const JoinRoomPage = () => {
     password: "",
     nickname: "",
   });
+  const [roomInfo, setRoomInfo] = useState(null);
   const [isJoining, setIsJoining] = useState(false);
+  const [isCheckingRoom, setIsCheckingRoom] = useState(false);
 
   useEffect(() => {
     const prefilledRoomId = location.state?.prefilledRoomId;
+    const lockRequired = location.state?.lockRequired;
     if (prefilledRoomId) {
       setFormData((prev) => ({ ...prev, roomId: prefilledRoomId }));
+      if (lockRequired) {
+        setRoomInfo({ accessType: "private", hasPassword: true });
+      }
     }
   }, [location.state]);
+
+  useEffect(() => {
+    if (!formData.roomId.trim()) {
+      setRoomInfo(null);
+      return;
+    }
+
+    const roomId = formData.roomId.trim().toUpperCase();
+    if (!roomId) return;
+
+    let isCancelled = false;
+    const loadRoomInfo = async () => {
+      setIsCheckingRoom(true);
+      try {
+        const { data } = await axiosInstance.get(`/rooms/${roomId}`);
+        if (!isCancelled) {
+          setRoomInfo({
+            accessType: data.accessType,
+            name: data.name,
+            description: data.description,
+            hasPassword: data.hasPassword,
+            creatorName: data.creatorName,
+            startAt: data.startAt,
+            endAt: data.endAt,
+          });
+        }
+      } catch {
+        if (!isCancelled) {
+          setRoomInfo(null);
+        }
+      } finally {
+        if (!isCancelled) setIsCheckingRoom(false);
+      }
+    };
+
+    loadRoomInfo();
+    return () => {
+      isCancelled = true;
+    };
+  }, [formData.roomId]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -33,13 +79,18 @@ const JoinRoomPage = () => {
   const handleJoinRoom = async (e) => {
     e.preventDefault();
 
-    if (!formData.roomId || !formData.password || !formData.nickname) {
-      toast.error("All fields required");
+    if (!formData.roomId || !formData.nickname) {
+      toast.error("Room ID and nickname are required");
+      return;
+    }
+
+    if (roomInfo?.accessType === "private" && !formData.password.trim()) {
+      toast.error("This room is private. Enter the password to join.");
       return;
     }
 
     if (formData.nickname.trim().length < 1 || formData.nickname.trim().length > 20) {
-      toast.error("Nickname 1-20 chars");
+      toast.error("Nickname must be 1-20 characters");
       return;
     }
 
@@ -47,12 +98,19 @@ const JoinRoomPage = () => {
 
     try {
       await axiosInstance.post("/rooms/join", {
-        roomId: formData.roomId.toUpperCase(),
-        password: formData.password.toUpperCase(),
+        roomId: formData.roomId.trim().toUpperCase(),
+        password: formData.password.trim().toUpperCase(),
         nickname: formData.nickname.trim(),
       });
 
-      navigate(`/room/chat/${formData.roomId.toUpperCase()}`, {
+      localStorage.setItem("tap-room-session", JSON.stringify({
+        roomId: formData.roomId.trim().toUpperCase(),
+        nickname: formData.nickname.trim(),
+        isOwner: false,
+      }));
+      window.dispatchEvent(new Event("room-session-updated"));
+
+      navigate(`/room/chat/${formData.roomId.trim().toUpperCase()}`, {
         state: { nickname: formData.nickname.trim() },
       });
     } catch (error) {
@@ -69,8 +127,8 @@ const JoinRoomPage = () => {
       </button>
 
       <div className="join-room-panel">
-        <h2 className="join-room-title">Join Room</h2>
-        <p className="join-room-subtitle">Enter room credentials</p>
+        <h2 className="join-room-title">Join a room</h2>
+        <p className="join-room-subtitle">Open rooms are free to join. Private rooms need a password.</p>
 
         <form onSubmit={handleJoinRoom}>
           <div className="join-room-form-field">
@@ -85,17 +143,35 @@ const JoinRoomPage = () => {
             />
           </div>
 
-          <div className="join-room-form-field">
-            <label className="join-room-label">Password</label>
-            <input
-              type="text"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              placeholder="e.g., ABC12DEF"
-              className="join-room-input"
-            />
-          </div>
+          {roomInfo && (
+            <div className="room-access-box">
+              <div className="room-access-header">
+                <span className={`room-tag ${roomInfo.accessType === "private" ? "private" : "open"}`}>
+                  {roomInfo.accessType === "private" ? <Lock size={12} /> : <Globe size={12} />}
+                  {roomInfo.accessType === "private" ? "Private" : "Open to all"}
+                </span>
+              </div>
+              <h3>{roomInfo.name}</h3>
+              <p>{roomInfo.description || "No description added."}</p>
+              <small>Hosted by {roomInfo.creatorName}</small>
+            </div>
+          )}
+
+          {isCheckingRoom && <div className="room-checking">Checking room access...</div>}
+
+          {roomInfo?.accessType === "private" && (
+            <div className="join-room-form-field">
+              <label className="join-room-label">Password</label>
+              <input
+                type="text"
+                name="password"
+                value={formData.password}
+                onChange={handleChange}
+                placeholder="Enter room password"
+                className="join-room-input"
+              />
+            </div>
+          )}
 
           <div className="join-room-form-field">
             <label className="join-room-label">Nickname</label>
@@ -104,19 +180,17 @@ const JoinRoomPage = () => {
               name="nickname"
               value={formData.nickname}
               onChange={handleChange}
-              placeholder="Choose unique nickname"
+              placeholder="Choose a display name"
               maxLength="20"
               className="join-room-input"
             />
-            <small className="join-room-help">Must be unique (1-20 chars)</small>
+            <small className="join-room-help">Must be unique in the room (1-20 chars)</small>
           </div>
 
           <button type="submit" disabled={isJoining} className="primary-action-button">
             {isJoining ? "Joining..." : "Join Room"}
           </button>
         </form>
-
-        <div className="join-room-note">💡 Get credentials from room creator</div>
       </div>
     </div>
   );

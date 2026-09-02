@@ -4,6 +4,7 @@ import express from "express";
 
 import { corsOptions } from "./cors.js";
 import RoomMessage from "../models/roomMessage.model.js";
+import Room from "../models/room.model.js";
 
 const app = express();
 const server = http.createServer(app);
@@ -43,15 +44,45 @@ io.on("connection", (socket) => {
     });
   }
 
-  socket.on("join-room", (roomId) => {
+  socket.on("join-room", (roomId, nickname) => {
     if (roomId) {
       socket.join(roomId);
+      socket.roomId = roomId;
+      socket.roomNickname = typeof nickname === "string" ? nickname.trim() : "";
     }
   });
 
   socket.on("leave-room", (roomId) => {
     if (roomId) {
       socket.leave(roomId);
+    }
+  });
+
+  socket.on("disconnect", async () => {
+    const { roomId, roomNickname } = socket;
+    if (!roomId || !roomNickname) return;
+
+    try {
+      const room = await Room.findOne({ roomId });
+      if (!room || room.creatorName === roomNickname) return;
+
+      const originalCount = room.members.length;
+      room.members = room.members.filter(
+        (member) => member.nickname.toLowerCase() !== roomNickname.toLowerCase()
+      );
+
+      if (room.members.length !== originalCount) {
+        await room.save();
+        io.to(roomId).emit("room-members-updated", {
+          roomId,
+          members: room.members.map((member) => ({
+            nickname: member.nickname,
+            joinedAt: member.joinedAt,
+          })),
+        });
+      }
+    } catch (error) {
+      console.error("Room member disconnect update failed:", error);
     }
   });
 

@@ -4,15 +4,7 @@ import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { io } from "../lib/socket.js";
 
-// Generate short room ID
-const generateRoomId = () => {
-  return Math.random().toString(36).substring(2, 8).toUpperCase();
-};
-
-// Generate random password
-const generatePassword = () => {
-  return crypto.randomBytes(4).toString("hex").toUpperCase();
-};
+const generateRoomId = () => Math.random().toString(36).substring(2, 8).toUpperCase();
 
 const validateNicknameForRoom = (members, nickname) => {
   const normalized = nickname.trim();
@@ -22,14 +14,61 @@ const validateNicknameForRoom = (members, nickname) => {
   );
 };
 
-// Create a new room
+export const getLiveRooms = async (req, res) => {
+  try {
+    const rooms = await Room.find({
+      expiresAt: { $gt: new Date() },
+      archived: false,
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+
+    res.status(200).json(
+      rooms.map((room) => ({
+        roomId: room.roomId,
+        name: room.name,
+        description: room.description || "",
+        accessType: room.accessType,
+        hasPassword: Boolean(room.password),
+        creatorName: room.creatorName,
+        membersCount: room.members?.length || 0,
+        durationMinutes: room.durationMinutes,
+        maxMembers: room.maxMembers || 10,
+        currentMembers: room.members?.length || 0,
+        isFull: (room.members?.length || 0) >= (room.maxMembers || 10),
+        startAt: room.startAt,
+        endAt: room.endAt,
+        expiresAt: room.expiresAt,
+        createdAt: room.createdAt,
+      }))
+    );
+  } catch (error) {
+    console.error("Error fetching live rooms:", error);
+    res.status(500).json({ message: "Failed to fetch live rooms" });
+  }
+};
+
 export const createRoom = async (req, res) => {
   try {
-    const { durationMinutes, creatorNickname } = req.body;
+    const { name, description, durationMinutes, creatorNickname, password, accessType, maxMembers } = req.body;
 
-    // Validate duration
-    if (!durationMinutes || durationMinutes < 2 || durationMinutes > 20) {
-      return res.status(400).json({ message: "Duration must be between 2 and 20 minutes" });
+    if (!durationMinutes || Number(durationMinutes) < 2 || Number(durationMinutes) > 180) {
+      return res.status(400).json({ message: "Duration must be between 2 and 180 minutes" });
+    }
+
+    const safeMaxMembers = Number(maxMembers || 10);
+    if (!Number.isFinite(safeMaxMembers) || safeMaxMembers < 2 || safeMaxMembers > 100) {
+      return res.status(400).json({ message: "Room capacity must be between 2 and 100 members" });
+    }
+
+    const trimmedName = String(name || "").trim();
+    if (!trimmedName || trimmedName.length < 3 || trimmedName.length > 60) {
+      return res.status(400).json({ message: "Room name must be between 3 and 60 characters" });
+    }
+
+    const trimmedDescription = String(description || "").trim();
+    if (trimmedDescription.length > 240) {
+      return res.status(400).json({ message: "Room description must be under 240 characters" });
     }
 
     const trimmedNickname = String(creatorNickname || "").trim();
@@ -37,23 +76,35 @@ export const createRoom = async (req, res) => {
       return res.status(400).json({ message: "Creator nickname is required" });
     }
 
-    if (trimmedNickname.length > 20) {
-      return res.status(400).json({ message: "Nickname must be 1-20 characters" });
+    const roomPassword = typeof password === "string" ? password.trim() : "";
+    const finalAccessType = accessType === "private" || Boolean(roomPassword) ? "private" : "open";
+
+    if (finalAccessType === "private" && roomPassword.length > 0 && roomPassword.length < 4) {
+      return res.status(400).json({ message: "Private room password must be at least 4 characters" });
     }
 
     const roomId = generateRoomId();
-    const password = generatePassword();
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    const expiresAt = new Date(Date.now() + durationMinutes * 60 * 1000);
+    const hashedPassword = roomPassword ? await bcrypt.hash(roomPassword, 10) : "";
+    const startAt = new Date();
+    const expiresAt = new Date(startAt.getTime() + Number(durationMinutes) * 60 * 1000);
 
     const newRoom = new Room({
       roomId,
+      name: trimmedName,
+      description: trimmedDescription,
+      creatorId: req.user._id,
+      creatorName: trimmedNickname,
+      accessType: finalAccessType,
       password: hashedPassword,
-      durationMinutes,
+      plainPassword: roomPassword,
+      durationMinutes: Number(durationMinutes),
+      maxMembers: safeMaxMembers,
+      startAt,
       expiresAt,
+      endAt: expiresAt,
       members: [
         {
+          userId: req.user._id,
           nickname: trimmedNickname,
           joinedAt: new Date(),
         },
@@ -62,11 +113,15 @@ export const createRoom = async (req, res) => {
 
     await newRoom.save();
 
-    // Return plain password (only shown once to creator)
     res.status(201).json({
       roomId,
-      password, // Plain password only shown at creation
-      durationMinutes,
+      name: trimmedName,
+      description: trimmedDescription,
+      accessType: finalAccessType,
+      password: roomPassword || "",
+      durationMinutes: Number(durationMinutes),
+      startAt,
+      endAt: expiresAt,
       expiresAt,
       creatorNickname: trimmedNickname,
     });
@@ -76,18 +131,16 @@ export const createRoom = async (req, res) => {
   }
 };
 
-// Join a room with nickname
 export const joinRoom = async (req, res) => {
   try {
     const { roomId, password, nickname } = req.body;
 
-    if (!roomId || !password || !nickname) {
-      return res.status(400).json({ message: "Room ID, password, and nickname are required" });
+    if (!roomId || !nickname) {
+      return res.status(400).json({ message: "Room ID and nickname are required" });
     }
 
     const trimmedNickname = nickname.trim();
 
-    // Validate nickname length
     if (trimmedNickname.length < 1 || trimmedNickname.length > 20) {
       return res.status(400).json({ message: "Nickname must be 1-20 characters" });
     }
@@ -98,25 +151,36 @@ export const joinRoom = async (req, res) => {
       return res.status(404).json({ message: "Room not found" });
     }
 
-    // Check if room is expired
     if (new Date() > room.expiresAt) {
       return res.status(400).json({ message: "Room has expired" });
     }
 
-    // Check password
-    const isPasswordValid = await bcrypt.compare(password, room.password);
-    if (!isPasswordValid) {
-      return res.status(401).json({ message: "Invalid password" });
+    if (room.accessType === "private" || room.password) {
+      const roomPassword = typeof password === "string" ? password.trim() : "";
+      if (!roomPassword) {
+        return res.status(400).json({ message: "This room is private. Enter the password to join." });
+      }
+
+      const isPasswordValid = await bcrypt.compare(roomPassword, room.password);
+      if (!isPasswordValid) {
+        return res.status(401).json({ message: "Invalid password" });
+      }
     }
 
-    // Check if nickname already exists in room
     if (validateNicknameForRoom(room.members, trimmedNickname)) {
       return res.status(409).json({
         message: `Nickname "${trimmedNickname}" is already taken in this room. Please choose another.`,
       });
     }
 
+    if (room.members.length >= (room.maxMembers || 10)) {
+      return res.status(400).json({
+        message: `This room is full. Max capacity is ${room.maxMembers || 10} people including the owner.`,
+      });
+    }
+
     room.members.push({
+      userId: req.user._id,
       nickname: trimmedNickname,
       joinedAt: new Date(),
     });
@@ -131,10 +195,15 @@ export const joinRoom = async (req, res) => {
       })),
     });
 
-    // All validations passed
     res.status(200).json({
       roomId,
+      name: room.name,
+      description: room.description,
+      accessType: room.accessType,
       durationMinutes: room.durationMinutes,
+      maxMembers: room.maxMembers || 10,
+      startAt: room.startAt,
+      endAt: room.endAt,
       expiresAt: room.expiresAt,
       membersCount: room.members.length,
     });
@@ -144,12 +213,11 @@ export const joinRoom = async (req, res) => {
   }
 };
 
-// Get room details
 export const getRoomDetails = async (req, res) => {
   try {
     const { roomId } = req.params;
 
-    const room = await Room.findOne({ roomId });
+    const room = await Room.findOne({ roomId }).select("+plainPassword");
 
     if (!room) {
       return res.status(404).json({ message: "Room not found" });
@@ -159,18 +227,29 @@ export const getRoomDetails = async (req, res) => {
       return res.status(400).json({ message: "Room has expired" });
     }
 
-    // Return members without socketId
     const members = room.members.map((m) => ({
       nickname: m.nickname,
       joinedAt: m.joinedAt,
     }));
 
+    const isOwner = req.user && room.creatorId && room.creatorId.toString() === req.user._id.toString();
+
     res.status(200).json({
       roomId,
+      name: room.name,
+      description: room.description,
+      accessType: room.accessType,
+      creatorName: room.creatorName,
       durationMinutes: room.durationMinutes,
+      maxMembers: room.maxMembers || 10,
+      startAt: room.startAt,
+      endAt: room.endAt,
       expiresAt: room.expiresAt,
       members,
       createdAt: room.createdAt,
+      hasPassword: Boolean(room.password),
+      isOwner,
+      ownerPassword: isOwner ? room.plainPassword || "" : undefined,
     });
   } catch (error) {
     console.error("Error fetching room details:", error);
@@ -186,6 +265,10 @@ export const leaveRoom = async (req, res) => {
     const room = await Room.findOne({ roomId });
     if (!room) {
       return res.status(404).json({ message: "Room not found" });
+    }
+
+    if (room.creatorId && room.creatorId.toString() === req.user._id.toString()) {
+      return res.status(400).json({ message: "Room owner cannot leave the room" });
     }
 
     if (nickname) {

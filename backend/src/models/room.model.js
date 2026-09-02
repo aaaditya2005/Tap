@@ -8,26 +8,76 @@ const roomSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
-    password: {
+    name: {
       type: String,
       required: true,
+      trim: true,
+      maxlength: 60,
+    },
+    description: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 240,
+    },
+    creatorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+      index: true,
+    },
+    creatorName: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 30,
+    },
+    accessType: {
+      type: String,
+      enum: ["open", "private"],
+      default: "open",
+    },
+    password: {
+      type: String,
+      default: "",
+    },
+    plainPassword: {
+      type: String,
+      default: "",
+      select: false,
     },
     durationMinutes: {
       type: Number,
       min: 2,
-      max: 20,
+      max: 180,
       required: true,
     },
-    createdAt: {
+    maxMembers: {
+      type: Number,
+      min: 2,
+      max: 100,
+      default: 10,
+      required: true,
+    },
+    startAt: {
       type: Date,
       default: Date.now,
     },
     expiresAt: {
       type: Date,
-      index: { expireAfterSeconds: 0 }, // TTL index for auto-deletion
+      required: true,
+      index: { expireAfterSeconds: 0 },
+    },
+    endAt: {
+      type: Date,
+      required: true,
     },
     members: [
       {
+        userId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+        },
         socketId: String,
         nickname: {
           type: String,

@@ -40,12 +40,11 @@ const App = () => {
         <Route path="/signup" element={!authUser ? <SignUpPage /> : <Navigate to="/" />} />
         <Route path="/login" element={!authUser ? <LoginPage /> : <Navigate to="/" />} />
         <Route path="/profile" element={authUser ? <ProfilePage /> : <Navigate to="/login" />} />
-        
-        {/* Temporary Rooms (No Auth Required) */}
-        <Route path="/room" element={<AnonymousChatLanding />} />
-        <Route path="/room/create" element={<CreateRoomPage />} />
-        <Route path="/room/join" element={<JoinRoomPage />} />
-        <Route path="/room/chat/:roomId" element={<RoomChatPage />} />
+
+        <Route path="/room" element={authUser ? <AnonymousChatLanding /> : <Navigate to="/login" />} />
+        <Route path="/room/create" element={authUser ? <CreateRoomPage /> : <Navigate to="/login" />} />
+        <Route path="/room/join" element={authUser ? <JoinRoomPage /> : <Navigate to="/login" />} />
+        <Route path="/room/chat/:roomId" element={authUser ? <RoomChatPage /> : <Navigate to="/login" />} />
       </Routes>
 
       <Toaster />

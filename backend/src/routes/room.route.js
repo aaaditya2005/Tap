@@ -2,16 +2,20 @@ import express from "express";
 import {
   createRoom,
   joinRoom,
+  getLiveRooms,
   getRoomDetails,
   getRoomMessages,
   sendRoomMessage,
   archiveRoomMessages,
   leaveRoom,
 } from "../controllers/room.controller.js";
+import { protectRoute } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
 
-// Public routes (no auth needed)
+router.use(protectRoute);
+
+router.get("/", getLiveRooms);
 router.post("/create", createRoom);
 router.post("/join", joinRoom);
 router.delete("/:roomId/leave", leaveRoom);

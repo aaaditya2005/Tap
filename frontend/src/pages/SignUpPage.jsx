@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { useAuthStore } from "../store/useAuthStore";
-import { Eye, EyeOff, Loader2, Lock, Mail, User, MessageCircle } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import toast from "react-hot-toast";
 
 const SignUpPage = () => {
-  const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
   const [formData, setFormData] = useState({
     fullName: "",
@@ -117,15 +116,12 @@ const SignUpPage = () => {
       </div>
 
       <div className="auth-image-side">
-        <div className="quick-chat-container">
-          <button
-            onClick={() => navigate("/room")}
-            className="quick-chat-auth-button-large"
-            type="button"
-          >
-            <MessageCircle size={32} />
-            <span>Create Chatroom</span>
-          </button>
+        <div className="welcome-panel">
+          <p className="welcome-kicker">Welcome</p>
+          <h2>Build your circle and start talking.</h2>
+          <p>
+            Create your account to chat, create rooms, and jump into live discussions with your community.
+          </p>
         </div>
       </div>
     </div>
